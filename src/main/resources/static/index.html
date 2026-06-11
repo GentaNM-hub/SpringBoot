@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Toko API</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    margin: 40px;
+}
+
+table{
+    border-collapse: collapse;
+    width: 100%;
+}
+
+th, td{
+    border: 1px solid #ddd;
+    padding: 8px;
+}
+
+th{
+    background-color: #f2f2f2;
+}
+
+input{
+    margin: 5px;
+    padding: 5px;
+}
+
+button{
+    padding: 5px 10px;
+    cursor: pointer;
+}
+</style>
+
+</head>
+<body>
+
+<h1>Manajemen Produk</h1>
+
+<h2>Tambah Produk</h2>
+
+<input type="text" id="name" placeholder="Nama Produk">
+<input type="text" id="description" placeholder="Deskripsi">
+<input type="number" id="price" placeholder="Harga">
+<input type="number" id="stock" placeholder="Stok">
+
+<button onclick="saveProduct()" id="saveButton">
+    Simpan
+</button>
+
+<hr>
+
+<h2>Daftar Produk</h2>
+
+<table>
+
+<thead>
+<tr>
+<th>ID</th>
+<th>Nama</th>
+<th>Deskripsi</th>
+<th>Harga</th>
+<th>Stok</th>
+<th>Aksi</th>
+</tr>
+</thead>
+
+<tbody id="productTable">
+
+</tbody>
+
+</table>
+
+<script>
+
+const API_URL = "/api/products";
+
+let editingId = null;
+
+async function loadProducts(){
+
+    const response = await fetch(API_URL);
+
+    const products = await response.json();
+
+    let rows = "";
+
+    products.forEach(product => {
+
+        rows += `
+        <tr>
+            <td>${product.id}</td>
+            <td>${product.name}</td>
+            <td>${product.description}</td>
+            <td>${product.price}</td>
+            <td>${product.stock}</td>
+            <td>
+				<td>
+				    <button onclick="editProduct(${product.id})">
+				        Edit
+				    </button>
+
+				    <button onclick="deleteProduct(${product.id})">
+				        Hapus
+				    </button>
+				</td>
+            </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("productTable").innerHTML = rows;
+}
+
+async function saveProduct(){
+
+    const product = {
+
+        name: document.getElementById("name").value,
+
+        description: document.getElementById("description").value,
+
+        price: parseFloat(
+            document.getElementById("price").value
+        ),
+
+        stock: parseInt(
+            document.getElementById("stock").value
+        )
+    };
+
+    if(editingId == null){
+
+        await fetch(API_URL, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(product)
+        });
+
+    } else {
+
+        await fetch(`${API_URL}/${editingId}`, {
+
+            method: "PUT",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(product)
+        });
+
+        editingId = null;
+
+        document.getElementById("saveButton")
+            .innerText = "Simpan";
+    }
+
+    document.getElementById("name").value = "";
+    document.getElementById("description").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("stock").value = "";
+
+    loadProducts();
+}
+
+async function editProduct(id){
+
+    const response = await fetch(`${API_URL}/${id}`);
+
+    const product = await response.json();
+
+    document.getElementById("name").value =
+        product.name;
+
+    document.getElementById("description").value =
+        product.description;
+
+    document.getElementById("price").value =
+        product.price;
+
+    document.getElementById("stock").value =
+        product.stock;
+
+    editingId = id;
+
+    document.getElementById("saveButton")
+        .innerText = "Update";
+}
+
+async function deleteProduct(id){
+
+    await fetch(`${API_URL}/${id}`, {
+
+        method: "DELETE"
+    });
+
+    loadProducts();
+}
+
+loadProducts();
+
+</script>
+
+</body>
+</html>
